@@ -4,7 +4,6 @@ set -euo pipefail
 # ---------
 # CONFIG
 # ---------
-DOTFILES_REPO_SSH="${DOTFILES_REPO_SSH:-git@github.com:dbl-hoo/dotfiles.git}"
 DOTFILES_REPO_HTTPS="${DOTFILES_REPO_HTTPS:-https://github.com/dbl-hoo/dotfiles.git}"
 DOTFILES_DIR="${DOTFILES_DIR:-/home/kirkham/.config/kirkham-dotfiles}"
 DOTFILES_BRANCH="${DOTFILES_BRANCH:-main}"
@@ -116,40 +115,21 @@ log "Preparing dotfiles directory: ${DOTFILES_DIR}"
 mkdir -p "$(dirname "${DOTFILES_DIR}")"
 chown "${TARGET_USER}:${TARGET_USER}" "$(dirname "${DOTFILES_DIR}")"
 
-DEPLOY_KEY_PATH="/tmp/dotfiles_deploy_key_$$"
-
-write_deploy_key() {
-  cat > "${DEPLOY_KEY_PATH}" <<'DEPLOY_KEY_EOF'
------BEGIN OPENSSH PRIVATE KEY-----
-b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
-QyNTUxOQAAACD92J067bqVRPb/g+7y+5tiVPVJyPcmTZw506S0UVf65AAAAJgZhyFIGYch
-SAAAAAtzc2gtZWQyNTUxOQAAACD92J067bqVRPb/g+7y+5tiVPVJyPcmTZw506S0UVf65A
-AAAEAkIfwmM3UVjx9WghvGMCFp98QsqCa6jBcNPo1UVkUt+f3YnTrtupVE9v+D7vL7m2JU
-9UnI9yZNnDnTpLRRV/rkAAAAD2RvdGZpbGVzLWRlcGxveQECAwQFBg==
------END OPENSSH PRIVATE KEY-----
-DEPLOY_KEY_EOF
-  chmod 600 "${DEPLOY_KEY_PATH}"
-}
-
-clone_with_deploy_key() {
-  write_deploy_key
-  chown "${TARGET_USER}:${TARGET_USER}" "${DEPLOY_KEY_PATH}"
-  sudo -u "${TARGET_USER}" \
-    env GIT_SSH_COMMAND="ssh -i ${DEPLOY_KEY_PATH} -o StrictHostKeyChecking=no" \
-    git clone --branch "${DOTFILES_BRANCH}" "${DOTFILES_REPO_SSH}" "${DOTFILES_DIR}"
-  local rc=$?
-  rm -f "${DEPLOY_KEY_PATH}"
-  return $rc
+# The repo is public: clone over HTTPS, no key needed. (Until 2026-11-27 this script carried a read-only
+# deploy key from when the repo was private; that key is deleted on GitHub. Never put keys back in here.)
+clone_dotfiles() {
+  sudo -u "${TARGET_USER}" git clone --branch "${DOTFILES_BRANCH}" "${DOTFILES_REPO_HTTPS}" "${DOTFILES_DIR}"
 }
 
 if [[ -d "${DOTFILES_DIR}/.git" ]]; then
   log "Dotfiles repo already present; pulling latest"
+  sudo -u "${TARGET_USER}" git -C "${DOTFILES_DIR}" remote set-url origin "${DOTFILES_REPO_HTTPS}"
   sudo -u "${TARGET_USER}" git -C "${DOTFILES_DIR}" fetch --all
   sudo -u "${TARGET_USER}" git -C "${DOTFILES_DIR}" checkout "${DOTFILES_BRANCH}"
   sudo -u "${TARGET_USER}" git -C "${DOTFILES_DIR}" pull --ff-only
 else
   log "Cloning dotfiles repo"
-  clone_with_deploy_key
+  clone_dotfiles
 fi
 
 log "Linking configs"
