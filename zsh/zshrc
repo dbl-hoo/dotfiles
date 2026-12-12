@@ -97,3 +97,12 @@ alias dsize='docker system df'
 if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
   fastfetch
 fi
+# ---- Undo terminal modes a crashed or killed program left on
+# A full-screen app (Claude Code, vim, htop), often at the far end of an SSH session that died, can leave
+# mouse tracking, focus reporting or the kitty keyboard protocol switched on. Then moving the mouse types
+# "0;166;59M0;166;59M..." at the prompt (Tattoine, 2026-12-12). Switch them off before every prompt.
+_reset_term_modes() {
+  [[ -t 1 ]] || return
+  printf '\e[?1000l\e[?1002l\e[?1003l\e[?1005l\e[?1006l\e[?1015l\e[?1004l\e[=0;1u'
+}
+autoload -Uz add-zsh-hook && add-zsh-hook precmd _reset_term_modes
