@@ -97,6 +97,10 @@ alias dsize='docker system df'
 if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
   fastfetch
 fi
+# ---- Per-host additions (PATH for bun, ~/.local/bin, ...) go in ~/.zshrc.local, never in this shared file:
+# installers that append here leave the checkout dirty and block `git pull` (Dathomir, 2026-12-12).
+[[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
+
 # ---- Undo terminal modes a crashed or killed program left on
 # A full-screen app (Claude Code, vim, htop), often at the far end of an SSH session that died, can leave
 # mouse tracking, focus reporting or the kitty keyboard protocol switched on. Then moving the mouse types
