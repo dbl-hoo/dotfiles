@@ -110,3 +110,9 @@ _reset_term_modes() {
   printf '\e[?1000l\e[?1002l\e[?1003l\e[?1005l\e[?1006l\e[?1015l\e[?1004l\e[=0;1u'
 }
 autoload -Uz add-zsh-hook && add-zsh-hook precmd _reset_term_modes
+
+# The same, one layer down: a program can also leave the tty's own settings broken (raw mode, no CR on newline),
+# so every line after it comes out as a staircase. Seen over SSH on Dathomir after leaving an agent's tmux
+# session (2026-12-13). ttyctl -f freezes the settings zsh starts with and puts them back after every command.
+# To change them on purpose (stty ...), run `ttyctl -u` first.
+ttyctl -f
